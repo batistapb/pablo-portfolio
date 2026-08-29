@@ -7,7 +7,7 @@ navegador) ou em serverless functions (Next.js API routes).
 A ideia é mostrar código na prática em vez de só listar tecnologias: cada
 ferramenta abaixo executa de fato e demonstra o conceito por trás dela.
 
-🔗 **Online:** https://pablo-portfolio.vercel.app
+🔗 **Online:** https://pablo-portfolio-kappa-five.vercel.app/
 
 > Projeto pessoal, para fins de portfólio e estudo. Não é um produto e não tem
 > vínculo com nenhuma empresa.
