@@ -3,11 +3,14 @@
 import { useCallback, useRef, useState } from "react";
 import { Download, FileLock2, Lock, ShieldCheck, Unlock, UploadCloud } from "lucide-react";
 import { Panel, FieldLabel, TextInput, ActionButton, ErrorBanner, Badge } from "@/components/tools/ui";
+import { useI18n } from "@/components/language-provider";
 import { decryptFile, encryptFile } from "@/lib/crypto-file";
 
 type Mode = "encrypt" | "decrypt";
 
 export function FileEncryptor() {
+  const { t, locale } = useI18n();
+  const s = t.fileEncryptor;
   const [mode, setMode] = useState<Mode>("encrypt");
   const [file, setFile] = useState<File | null>(null);
   const [password, setPassword] = useState("");
@@ -32,17 +35,20 @@ export function FileEncryptor() {
 
   const run = async () => {
     if (!file || !password) {
-      setError("Selecione um arquivo e informe uma senha.");
+      setError(s.emptyInput);
       return;
     }
     setBusy(true);
     reset();
     try {
-      const output = mode === "encrypt" ? await encryptFile(file, password) : await decryptFile(file, password);
+      const output =
+        mode === "encrypt"
+          ? await encryptFile(file, password)
+          : await decryptFile(file, password, locale);
       const url = URL.createObjectURL(output.blob);
       setResult({ url, fileName: output.fileName });
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Falha inesperada.");
+      setError(e instanceof Error ? e.message : s.unexpectedError);
     } finally {
       setBusy(false);
     }
@@ -68,11 +74,11 @@ export function FileEncryptor() {
             >
               {m === "encrypt" ? (
                 <span className="inline-flex items-center gap-2">
-                  <Lock className="h-3.5 w-3.5" /> Criptografar
+                  <Lock className="h-3.5 w-3.5" /> {s.encrypt}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-2">
-                  <Unlock className="h-3.5 w-3.5" /> Descriptografar
+                  <Unlock className="h-3.5 w-3.5" /> {s.decrypt}
                 </span>
               )}
             </button>
@@ -98,7 +104,7 @@ export function FileEncryptor() {
               <p className="text-xs text-slate-500">{(file.size / 1024).toFixed(1)} KB</p>
             </div>
           ) : (
-            <p className="text-sm text-slate-500">Arraste um arquivo ou clique para selecionar</p>
+            <p className="text-sm text-slate-500">{s.dropzone}</p>
           )}
           <input
             ref={inputRef}
@@ -112,10 +118,10 @@ export function FileEncryptor() {
         </div>
 
         <div>
-          <FieldLabel>Senha</FieldLabel>
+          <FieldLabel>{s.passwordLabel}</FieldLabel>
           <TextInput
             type="password"
-            placeholder="Uma senha forte, só sua"
+            placeholder={s.passwordPlaceholder}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
@@ -123,7 +129,7 @@ export function FileEncryptor() {
 
         <ActionButton onClick={run} loading={busy} className="bg-cyan-400 text-cyan-950">
           <FileLock2 className="h-4 w-4" />
-          {mode === "encrypt" ? "Criptografar arquivo" : "Descriptografar arquivo"}
+          {mode === "encrypt" ? s.encryptFile : s.decryptFile}
         </ActionButton>
 
         {error && <ErrorBanner>{error}</ErrorBanner>}
@@ -136,7 +142,7 @@ export function FileEncryptor() {
           >
             <span className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4" />
-              {result.fileName} pronto
+              {s.ready(result.fileName)}
             </span>
             <Download className="h-4 w-4" />
           </a>
@@ -144,32 +150,17 @@ export function FileEncryptor() {
       </Panel>
 
       <Panel className="flex flex-col gap-4">
-        <h3 className="text-sm font-semibold text-slate-200">Como funciona</h3>
+        <h3 className="text-sm font-semibold text-slate-200">{s.howTitle}</h3>
         <ol className="space-y-3 text-sm text-slate-400">
-          <li className="flex gap-3">
-            <Badge tone="info">1</Badge>
-            <span>
-              A senha passa por <span className="text-slate-200">PBKDF2</span> (250.000 iterações,
-              SHA-256) com um salt aleatório de 16 bytes — isso dificulta ataques de força bruta.
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <Badge tone="info">2</Badge>
-            <span>
-              A chave derivada de 256 bits é usada em <span className="text-slate-200">AES-GCM</span>{" "}
-              com um IV aleatório de 12 bytes, cifrando o arquivo e gerando uma tag de autenticação.
-            </span>
-          </li>
-          <li className="flex gap-3">
-            <Badge tone="info">3</Badge>
-            <span>
-              Tudo acontece via <span className="text-slate-200">Web Crypto API</span>, nativa do
-              navegador — o arquivo e a senha nunca são enviados para nenhum servidor.
-            </span>
-          </li>
+          {s.howSteps.map((step, i) => (
+            <li key={i} className="flex gap-3">
+              <Badge tone="info">{i + 1}</Badge>
+              <span>{step}</span>
+            </li>
+          ))}
         </ol>
         <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 text-xs text-amber-300">
-          Se você perder a senha, o arquivo criptografado não pode ser recuperado — não há backdoor.
+          {s.warning}
         </div>
       </Panel>
     </div>

@@ -1,3 +1,5 @@
+import { getMessages } from "@/lib/i18n";
+
 export const maxDuration = 30;
 
 const MAX_PACKAGES = 60;
@@ -38,26 +40,25 @@ function extractDeps(pkgJson: Record<string, unknown>): DepEntry[] {
 }
 
 export async function POST(request: Request) {
-  let body: { packageJson?: string };
+  let body: { packageJson?: string; locale?: string };
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "JSON inválido." }, { status: 400 });
+    return Response.json({ error: getMessages("pt").common.invalidJson }, { status: 400 });
   }
+
+  const m = getMessages(body.locale);
 
   let pkgJson: Record<string, unknown>;
   try {
     pkgJson = JSON.parse(body.packageJson ?? "");
   } catch {
-    return Response.json({ error: "Cole um package.json válido." }, { status: 400 });
+    return Response.json({ error: m.api.depScan.invalidPackageJson }, { status: 400 });
   }
 
   const deps = extractDeps(pkgJson);
   if (deps.length === 0) {
-    return Response.json(
-      { error: "Nenhuma dependência com versão fixa encontrada em 'dependencies'/'devDependencies'." },
-      { status: 400 }
-    );
+    return Response.json({ error: m.api.depScan.noPinnedDeps }, { status: 400 });
   }
 
   let batchJson: { results?: { vulns?: { id: string }[] }[] };
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
     if (!batchRes.ok) throw new Error(`OSV respondeu ${batchRes.status}`);
     batchJson = await batchRes.json();
   } catch (e) {
-    return Response.json({ error: `Falha ao consultar OSV.dev: ${(e as Error).message}` }, { status: 502 });
+    return Response.json({ error: m.api.depScan.osvFail((e as Error).message) }, { status: 502 });
   }
 
   const results = batchJson.results ?? [];
@@ -102,7 +103,7 @@ export async function POST(request: Request) {
         const v = vulnDetails.get(id);
         return {
           id,
-          summary: v?.summary || v?.details?.slice(0, 200) || "Sem resumo disponível.",
+          summary: v?.summary || v?.details?.slice(0, 200) || m.api.depScan.noSummary,
           severity: v?.severity?.[0]?.score,
           url: `https://osv.dev/vulnerability/${id}`,
         };

@@ -1,6 +1,7 @@
 import { promises as dns } from "dns";
 import net from "net";
 import { isLikelyValidHostname, isPrivateOrReservedIp, sanitizeHost } from "@/lib/net-guard";
+import { getMessages } from "@/lib/i18n";
 
 export const maxDuration = 15;
 
@@ -56,16 +57,18 @@ function scanPort(host: string, port: number): Promise<{ port: number; status: P
 }
 
 export async function POST(request: Request) {
-  let body: { host?: string };
+  let body: { host?: string; locale?: string };
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "JSON inválido." }, { status: 400 });
+    return Response.json({ error: getMessages("pt").common.invalidJson }, { status: 400 });
   }
+
+  const m = getMessages(body.locale);
 
   const host = sanitizeHost(body.host ?? "");
   if (!host || !isLikelyValidHostname(host)) {
-    return Response.json({ error: "Informe um host ou IP válido (ex: scanme.nmap.org)." }, { status: 400 });
+    return Response.json({ error: m.api.portScan.invalidHost }, { status: 400 });
   }
 
   let address: string;
@@ -73,14 +76,11 @@ export async function POST(request: Request) {
     const resolved = await dns.lookup(host);
     address = resolved.address;
   } catch {
-    return Response.json({ error: `Não foi possível resolver "${host}".` }, { status: 400 });
+    return Response.json({ error: m.api.portScan.resolveFail(host) }, { status: 400 });
   }
 
   if (isPrivateOrReservedIp(address)) {
-    return Response.json(
-      { error: "Hosts privados, locais ou reservados não são permitidos nesta demo pública." },
-      { status: 400 }
-    );
+    return Response.json({ error: m.api.portScan.privateBlocked }, { status: 400 });
   }
 
   const results = await Promise.all(COMMON_PORTS.map(({ port }) => scanPort(address, port)));

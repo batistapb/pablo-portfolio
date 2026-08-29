@@ -1,6 +1,8 @@
 // Client-side AES-256-GCM file encryption with PBKDF2 key derivation.
 // The file and password never leave the browser.
 
+import { getMessages, type Locale } from "@/lib/i18n";
+
 const SALT_LEN = 16;
 const IV_LEN = 12;
 const PBKDF2_ITERATIONS = 250_000;
@@ -79,14 +81,19 @@ export async function encryptFile(file: File, password: string): Promise<Encrypt
   };
 }
 
-export async function decryptFile(file: File, password: string): Promise<EncryptedPayload> {
+export async function decryptFile(
+  file: File,
+  password: string,
+  locale: Locale = "pt"
+): Promise<EncryptedPayload> {
+  const m = getMessages(locale).cryptoFile;
   const raw = new Uint8Array(await file.arrayBuffer());
   if (raw.length < MAGIC.length + SALT_LEN + IV_LEN) {
-    throw new Error("Arquivo inválido ou corrompido.");
+    throw new Error(m.invalidFile);
   }
   const magic = raw.slice(0, MAGIC.length);
   if (!magic.every((b, i) => b === MAGIC[i])) {
-    throw new Error("Este arquivo não foi criptografado por esta ferramenta.");
+    throw new Error(m.notOurFormat);
   }
   let offset = MAGIC.length;
   const salt = raw.slice(offset, offset + SALT_LEN);
@@ -106,7 +113,7 @@ export async function decryptFile(file: File, password: string): Promise<Encrypt
       )
     );
   } catch {
-    throw new Error("Falha ao descriptografar — senha incorreta ou arquivo corrompido.");
+    throw new Error(m.decryptFail);
   }
 
   const nameLen = new DataView(decrypted.buffer, decrypted.byteOffset, 2).getUint16(0, false);

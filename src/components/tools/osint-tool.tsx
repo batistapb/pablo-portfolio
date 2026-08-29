@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Globe2, ScanSearch, Sparkles } from "lucide-react";
 import { Panel, FieldLabel, TextInput, ActionButton, Badge, Console, ErrorBanner, EmptyHint } from "@/components/tools/ui";
+import { useI18n } from "@/components/language-provider";
 
 interface OsintResponse {
   domain: string;
@@ -29,6 +30,8 @@ function DnsGroup({ label, values }: { label: string; values: unknown }) {
 }
 
 export function OsintTool() {
+  const { t, locale } = useI18n();
+  const s = t.osint;
   const [domain, setDomain] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,7 +39,7 @@ export function OsintTool() {
 
   const run = async () => {
     if (!domain.trim()) {
-      setError("Informe um domínio.");
+      setError(s.emptyDomain);
       return;
     }
     setLoading(true);
@@ -46,16 +49,16 @@ export function OsintTool() {
       const res = await fetch("/api/tools/osint", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ domain }),
+        body: JSON.stringify({ domain, locale }),
       });
       const json: OsintResponse = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Erro na consulta.");
+        setError(json.error ?? s.genericError);
         return;
       }
       setData(json);
     } catch {
-      setError("Falha de rede ao contatar o servidor.");
+      setError(t.common.networkError);
     } finally {
       setLoading(false);
     }
@@ -65,7 +68,7 @@ export function OsintTool() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel className="flex flex-col gap-4">
         <div>
-          <FieldLabel>Domínio</FieldLabel>
+          <FieldLabel>{s.domainLabel}</FieldLabel>
           <TextInput
             placeholder="example.com"
             value={domain}
@@ -76,7 +79,7 @@ export function OsintTool() {
         <div className="flex flex-wrap gap-3">
           <ActionButton onClick={run} loading={loading} className="bg-violet-400 text-violet-950">
             <ScanSearch className="h-4 w-4" />
-            Consultar
+            {s.lookup}
           </ActionButton>
           <button
             onClick={() => setDomain("example.com")}
@@ -113,7 +116,7 @@ export function OsintTool() {
           <Globe2 className="h-4 w-4 text-violet-400" />
           WHOIS
         </h3>
-        {!data && !loading && <EmptyHint>Consulte um domínio para ver o WHOIS aqui.</EmptyHint>}
+        {!data && !loading && <EmptyHint>{s.emptyWhois}</EmptyHint>}
         {loading && <div className="h-64 animate-pulse rounded-lg bg-slate-800/40" />}
         {data && <Console className="max-h-[420px] whitespace-pre-wrap">{data.whois}</Console>}
       </Panel>

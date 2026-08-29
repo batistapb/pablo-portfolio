@@ -5,6 +5,7 @@ import * as OTPAuth from "otpauth";
 import QRCode from "qrcode";
 import { CheckCircle2, RefreshCw, ShieldQuestion, XCircle } from "lucide-react";
 import { Panel, FieldLabel, TextInput, ActionButton, Console, Badge } from "@/components/tools/ui";
+import { useI18n } from "@/components/language-provider";
 
 const PERIOD = 30;
 const DIGITS = 6;
@@ -21,6 +22,8 @@ function createTotp(): OTPAuth.TOTP {
 }
 
 export function TotpSimulator() {
+  const { t } = useI18n();
+  const s = t.totp;
   const [totp, setTotp] = useState<OTPAuth.TOTP>(() => createTotp());
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [currentCode, setCurrentCode] = useState("------");
@@ -74,25 +77,25 @@ export function TotpSimulator() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel className="flex flex-col items-center gap-5 text-center">
         <div className="flex w-full items-center justify-between">
-          <h3 className="text-sm font-semibold text-slate-200">Seed TOTP (RFC 6238)</h3>
+          <h3 className="text-sm font-semibold text-slate-200">{s.seedTitle}</h3>
           <button
             onClick={generateNewSecret}
             className="inline-flex items-center gap-1.5 rounded-md border border-slate-700/60 px-2.5 py-1.5 text-xs text-slate-300 hover:border-fuchsia-400/50 hover:text-fuchsia-300"
           >
             <RefreshCw className="h-3.5 w-3.5" />
-            Novo segredo
+            {s.newSecret}
           </button>
         </div>
 
         {qrDataUrl && (
           <div className="rounded-xl border border-slate-800 bg-black/40 p-4">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qrDataUrl} alt="QR code TOTP" width={220} height={220} />
+            <img src={qrDataUrl} alt={s.qrAlt} width={220} height={220} />
           </div>
         )}
 
         <div className="w-full space-y-1 text-left">
-          <FieldLabel>Segredo (Base32)</FieldLabel>
+          <FieldLabel>{s.secretLabel}</FieldLabel>
           <Console className="max-h-none break-all p-3 text-emerald-300">
             {totp?.secret.base32}
           </Console>
@@ -100,7 +103,7 @@ export function TotpSimulator() {
 
         <div className="w-full">
           <div className="mb-2 flex items-center justify-between font-mono text-xs text-slate-500">
-            <span>código atual</span>
+            <span>{s.currentCode}</span>
             <span>{secondsLeft}s</span>
           </div>
           <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -118,14 +121,11 @@ export function TotpSimulator() {
       <Panel className="flex flex-col gap-4">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-200">
           <ShieldQuestion className="h-4 w-4 text-fuchsia-400" />
-          Validar um código
+          {s.validateTitle}
         </h3>
-        <p className="text-xs text-slate-500">
-          Digite (ou escaneie o QR no seu app autenticador e digite) o código de 6 dígitos para
-          simular a verificação do lado do servidor.
-        </p>
+        <p className="text-xs text-slate-500">{s.validateHint}</p>
         <div>
-          <FieldLabel>Código de 6 dígitos</FieldLabel>
+          <FieldLabel>{s.codeLabel}</FieldLabel>
           <TextInput
             inputMode="numeric"
             maxLength={6}
@@ -140,25 +140,25 @@ export function TotpSimulator() {
           disabled={userCode.length !== 6}
           className="bg-fuchsia-400 text-fuchsia-950"
         >
-          Verificar código
+          {s.verify}
         </ActionButton>
 
         {verifyResult === "valid" && (
           <Badge tone="success">
-            <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> Código válido
+            <CheckCircle2 className="mr-1 h-3.5 w-3.5" /> {s.valid}
           </Badge>
         )}
         {verifyResult === "invalid" && (
           <Badge tone="danger">
-            <XCircle className="mr-1 h-3.5 w-3.5" /> Código inválido ou expirado
+            <XCircle className="mr-1 h-3.5 w-3.5" /> {s.invalid}
           </Badge>
         )}
 
         <div className="mt-2 rounded-lg border border-slate-800 bg-black/30 p-4 font-mono text-[11px] leading-relaxed text-slate-500">
-          <p className="mb-1 text-fuchsia-400/80"># como funciona</p>
-          <p>1. Servidor e app compartilham um segredo secreto (via QR code).</p>
-          <p>2. Ambos calculam HMAC-SHA1(segredo, floor(unixtime / 30)).</p>
-          <p>3. Os 6 últimos dígitos truncados viram o código — válido por {PERIOD}s.</p>
+          <p className="mb-1 text-fuchsia-400/80">{s.howHeading}</p>
+          {s.howLines(PERIOD).map((line) => (
+            <p key={line}>{line}</p>
+          ))}
         </div>
       </Panel>
     </div>

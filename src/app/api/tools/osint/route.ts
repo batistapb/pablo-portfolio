@@ -1,6 +1,7 @@
 import { promises as dnsPromises } from "dns";
 import net from "net";
 import { isLikelyValidHostname, sanitizeHost } from "@/lib/net-guard";
+import { getMessages } from "@/lib/i18n";
 
 export const maxDuration = 20;
 
@@ -29,14 +30,14 @@ function queryWhois(server: string, domain: string): Promise<string> {
   });
 }
 
-async function whoisLookup(domain: string): Promise<string> {
+async function whoisLookup(domain: string, noWhoisMsg: string): Promise<string> {
   const iana = await queryWhois("whois.iana.org", domain).catch(() => "");
   const referMatch = iana.match(/refer:\s*(\S+)/i);
   if (referMatch) {
     const referred = await queryWhois(referMatch[1], domain).catch(() => "");
     if (referred.trim()) return referred;
   }
-  return iana || "Nenhuma resposta WHOIS disponível para este domínio.";
+  return iana || noWhoisMsg;
 }
 
 async function safeDns<T>(fn: () => Promise<T>): Promise<T | []> {
@@ -48,16 +49,18 @@ async function safeDns<T>(fn: () => Promise<T>): Promise<T | []> {
 }
 
 export async function POST(request: Request) {
-  let body: { domain?: string };
+  let body: { domain?: string; locale?: string };
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "JSON inválido." }, { status: 400 });
+    return Response.json({ error: getMessages("pt").common.invalidJson }, { status: 400 });
   }
+
+  const m = getMessages(body.locale);
 
   const domain = sanitizeHost(body.domain ?? "");
   if (!domain || !domain.includes(".") || !isLikelyValidHostname(domain)) {
-    return Response.json({ error: "Informe um domínio válido (ex: example.com)." }, { status: 400 });
+    return Response.json({ error: m.api.osint.invalidDomain }, { status: 400 });
   }
 
   const [a, aaaa, mx, txt, ns, cname, whois] = await Promise.all([
@@ -67,7 +70,7 @@ export async function POST(request: Request) {
     safeDns(() => dnsPromises.resolveTxt(domain)),
     safeDns(() => dnsPromises.resolveNs(domain)),
     safeDns(() => dnsPromises.resolveCname(domain)),
-    whoisLookup(domain).catch((e) => `Falha na consulta WHOIS: ${(e as Error).message}`),
+    whoisLookup(domain, m.api.osint.noWhois).catch((e) => m.api.osint.whoisFail((e as Error).message)),
   ]);
 
   return Response.json({

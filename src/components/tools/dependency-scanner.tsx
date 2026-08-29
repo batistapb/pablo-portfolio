@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ExternalLink, ShieldAlert, Sparkles } from "lucide-react";
 import { Panel, FieldLabel, TextArea, ActionButton, Badge, ErrorBanner, EmptyHint } from "@/components/tools/ui";
+import { useI18n } from "@/components/language-provider";
 
 const SAMPLE_PACKAGE_JSON = `{
   "name": "example-app",
@@ -34,6 +35,8 @@ interface DepScanResponse {
 }
 
 export function DependencyScanner() {
+  const { t, locale } = useI18n();
+  const s = t.depScanner;
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +44,7 @@ export function DependencyScanner() {
 
   const run = async () => {
     if (!input.trim()) {
-      setError("Cole o conteúdo de um package.json.");
+      setError(s.emptyInput);
       return;
     }
     setLoading(true);
@@ -51,16 +54,16 @@ export function DependencyScanner() {
       const res = await fetch("/api/tools/dep-scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ packageJson: input }),
+        body: JSON.stringify({ packageJson: input, locale }),
       });
       const json: DepScanResponse = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Erro ao escanear dependências.");
+        setError(json.error ?? s.genericError);
         return;
       }
       setData(json);
     } catch {
-      setError("Falha de rede ao contatar o servidor.");
+      setError(t.common.networkError);
     } finally {
       setLoading(false);
     }
@@ -70,7 +73,7 @@ export function DependencyScanner() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel className="flex flex-col gap-4">
         <div>
-          <FieldLabel>package.json</FieldLabel>
+          <FieldLabel>{s.label}</FieldLabel>
           <TextArea
             rows={14}
             placeholder='{ "dependencies": { "lodash": "4.17.15" } }'
@@ -81,29 +84,34 @@ export function DependencyScanner() {
         <div className="flex flex-wrap gap-3">
           <ActionButton onClick={run} loading={loading} className="bg-amber-400 text-amber-950">
             <ShieldAlert className="h-4 w-4" />
-            Escanear vulnerabilidades
+            {s.scan}
           </ActionButton>
           <button
             onClick={() => setInput(SAMPLE_PACKAGE_JSON)}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-700/60 px-4 py-2.5 text-sm text-slate-300 transition-colors hover:border-amber-400/50 hover:text-amber-300"
           >
             <Sparkles className="h-4 w-4" />
-            Usar exemplo (com CVEs conhecidas)
+            {s.exampleWithCves}
           </button>
         </div>
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <p className="text-xs text-slate-500">
-          Consulta a base pública{" "}
-          <a href="https://osv.dev" target="_blank" rel="noreferrer" className="text-amber-300 underline underline-offset-2">
+          {s.osvNotePrefix}
+          <a
+            href="https://osv.dev"
+            target="_blank"
+            rel="noreferrer"
+            className="text-amber-300 underline underline-offset-2"
+          >
             OSV.dev
-          </a>{" "}
-          — funciona melhor com versões fixas (sem <code>^</code>/<code>~</code>).
+          </a>
+          {s.osvNoteSuffix}
         </p>
       </Panel>
 
       <Panel>
-        <h3 className="mb-3 text-sm font-semibold text-slate-200">Relatório</h3>
-        {!data && !loading && <EmptyHint>Escaneie um package.json para ver o relatório aqui.</EmptyHint>}
+        <h3 className="mb-3 text-sm font-semibold text-slate-200">{s.reportTitle}</h3>
+        {!data && !loading && <EmptyHint>{s.emptyReport}</EmptyHint>}
         {loading && (
           <div className="space-y-2">
             {Array.from({ length: 5 }).map((_, i) => (
@@ -114,9 +122,9 @@ export function DependencyScanner() {
         {data && (
           <div>
             <div className="mb-4 flex flex-wrap gap-2 text-xs">
-              <Badge tone="neutral">{data.totalPackages} pacotes analisados</Badge>
+              <Badge tone="neutral">{s.analyzedCount(data.totalPackages)}</Badge>
               <Badge tone={data.vulnerablePackages > 0 ? "danger" : "success"}>
-                {data.vulnerablePackages} com vulnerabilidades
+                {s.vulnerableCount(data.vulnerablePackages)}
               </Badge>
             </div>
             <div className="space-y-3">
@@ -135,7 +143,7 @@ export function DependencyScanner() {
                       <span className="text-slate-500">@{pkg.version}</span>
                     </span>
                     <Badge tone={pkg.vulnerabilities.length > 0 ? "danger" : "success"}>
-                      {pkg.vulnerabilities.length > 0 ? `${pkg.vulnerabilities.length} CVE(s)` : "OK"}
+                      {pkg.vulnerabilities.length > 0 ? s.cveCount(pkg.vulnerabilities.length) : "OK"}
                     </Badge>
                   </div>
                   {pkg.vulnerabilities.map((v) => (

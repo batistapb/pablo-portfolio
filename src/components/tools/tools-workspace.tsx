@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Menu, X } from "lucide-react";
 import { TOOLS, type ToolId } from "@/lib/tools-data";
+import { useI18n } from "@/components/language-provider";
 import { ToolIcon } from "@/components/tools/tool-icon";
 import { PortScanner } from "@/components/tools/port-scanner";
 import { JwtAnalyzer } from "@/components/tools/jwt-analyzer";
@@ -23,10 +24,12 @@ const PANELS: Record<ToolId, React.ComponentType> = {
 };
 
 export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
+  const { t } = useI18n();
   const [active, setActive] = useState<ToolId>(TOOLS[0].id);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const ActivePanel = PANELS[active];
-  const activeTool = TOOLS.find((t) => t.id === active)!;
+  const activeTool = TOOLS.find((tool) => tool.id === active)!;
+  const activeCopy = t.tools[active];
 
   return (
     <motion.section
@@ -48,7 +51,7 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
             className="flex items-center gap-2 rounded-md border border-slate-700/60 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Início</span>
+            <span className="hidden sm:inline">{t.workspace.home}</span>
           </button>
           <div className="hidden items-center gap-2 font-mono text-xs text-slate-500 sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
@@ -59,7 +62,7 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
         <button
           onClick={() => setMobileNavOpen((v) => !v)}
           className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-700/60 text-slate-300 lg:hidden"
-          aria-label="Abrir menu de ferramentas"
+          aria-label={t.workspace.toolsMenuAria}
         >
           {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
@@ -106,8 +109,8 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
                     <ToolIcon id={tool.id} className="h-4 w-4" />
                   </span>
                   <span className="relative min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium">{tool.name}</div>
-                    <div className="truncate text-xs text-slate-500">{tool.tagline}</div>
+                    <div className="truncate text-sm font-medium">{t.tools[tool.id].name}</div>
+                    <div className="truncate text-xs text-slate-500">{t.tools[tool.id].tagline}</div>
                   </span>
                 </button>
               );
@@ -115,11 +118,8 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
           </div>
 
           <div className="glass-panel mt-4 hidden rounded-xl p-4 font-mono text-[11px] leading-relaxed text-slate-500 lg:block">
-            <p className="mb-1 text-emerald-400/80"># aviso</p>
-            <p>
-              Estas ferramentas são para fins educacionais. Use apenas em alvos que você
-              possui ou tem autorização explícita para testar.
-            </p>
+            <p className="mb-1 text-emerald-400/80">{t.workspace.noticeHeading}</p>
+            <p>{t.workspace.notice}</p>
           </div>
         </nav>
 
@@ -137,9 +137,9 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
                 <div>
                   <h2 className="flex items-center gap-2 text-xl font-semibold text-slate-50 sm:text-2xl">
                     <ToolIcon id={activeTool.id} className="h-5 w-5" style={{ color: activeTool.hex }} />
-                    {activeTool.name}
+                    {activeCopy.name}
                   </h2>
-                  <p className="mt-1 text-sm text-slate-400">{activeTool.description}</p>
+                  <p className="mt-1 text-sm text-slate-400">{activeCopy.description}</p>
                 </div>
                 <div
                   className="hidden rounded-md border px-3 py-1.5 font-mono text-xs sm:block"

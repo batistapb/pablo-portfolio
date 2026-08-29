@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Radar, Sparkles } from "lucide-react";
 import { Panel, FieldLabel, TextInput, ActionButton, Badge, ErrorBanner, EmptyHint } from "@/components/tools/ui";
+import { useI18n } from "@/components/language-provider";
 
 interface PortResult {
   port: number;
@@ -27,6 +28,8 @@ const STATUS_TONE = {
 } as const;
 
 export function PortScanner() {
+  const { t, locale } = useI18n();
+  const s = t.portScanner;
   const [host, setHost] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,7 +37,7 @@ export function PortScanner() {
 
   const scan = async () => {
     if (!host.trim()) {
-      setError("Informe um host ou IP.");
+      setError(s.emptyHost);
       return;
     }
     setLoading(true);
@@ -44,16 +47,16 @@ export function PortScanner() {
       const res = await fetch("/api/tools/port-scan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ host }),
+        body: JSON.stringify({ host, locale }),
       });
       const json: ScanResponse = await res.json();
       if (!res.ok) {
-        setError(json.error ?? "Erro ao escanear.");
+        setError(json.error ?? s.genericError);
         return;
       }
       setData(json);
     } catch {
-      setError("Falha de rede ao contatar o servidor de scan.");
+      setError(t.common.networkError);
     } finally {
       setLoading(false);
     }
@@ -63,7 +66,7 @@ export function PortScanner() {
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel className="flex flex-col gap-4">
         <div>
-          <FieldLabel>Host ou IP público</FieldLabel>
+          <FieldLabel>{s.hostLabel}</FieldLabel>
           <TextInput
             placeholder="scanme.nmap.org"
             value={host}
@@ -74,7 +77,7 @@ export function PortScanner() {
         <div className="flex flex-wrap gap-3">
           <ActionButton onClick={scan} loading={loading}>
             <Radar className="h-4 w-4" />
-            Iniciar scan
+            {s.startScan}
           </ActionButton>
           <button
             onClick={() => setHost("scanme.nmap.org")}
@@ -86,16 +89,17 @@ export function PortScanner() {
         </div>
         {error && <ErrorBanner>{error}</ErrorBanner>}
         <div className="rounded-lg border border-slate-800 bg-black/30 p-4 font-mono text-[11px] leading-relaxed text-slate-500">
-          <p className="mb-1 text-emerald-400/80"># sobre</p>
-          <p>Varre 20 portas TCP comuns via conexão real, com timeout de 1.5s por porta.</p>
-          <p>Hosts privados/internos são bloqueados por segurança (proteção contra SSRF).</p>
-          <p className="mt-2 text-emerald-400/80">scanme.nmap.org é oficialmente mantido para testes de scanners.</p>
+          <p className="mb-1 text-emerald-400/80">{t.common.aboutHeading}</p>
+          {s.aboutLines.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+          <p className="mt-2 text-emerald-400/80">{s.aboutHighlight}</p>
         </div>
       </Panel>
 
       <Panel>
-        <h3 className="mb-4 text-sm font-semibold text-slate-200">Resultado</h3>
-        {!data && !loading && <EmptyHint>Execute um scan para ver os resultados aqui.</EmptyHint>}
+        <h3 className="mb-4 text-sm font-semibold text-slate-200">{s.resultTitle}</h3>
+        {!data && !loading && <EmptyHint>{s.emptyResult}</EmptyHint>}
         {loading && (
           <div className="space-y-2">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -107,8 +111,8 @@ export function PortScanner() {
           <div>
             <div className="mb-4 flex flex-wrap items-center gap-2 text-xs text-slate-400">
               <Badge tone="info">{data.address}</Badge>
-              <Badge tone="success">{data.openCount} abertas</Badge>
-              <Badge tone="neutral">{data.results.length} portas verificadas</Badge>
+              <Badge tone="success">{s.openCount(data.openCount)}</Badge>
+              <Badge tone="neutral">{s.checkedCount(data.results.length)}</Badge>
             </div>
             <div className="space-y-1.5">
               <AnimatePresence>

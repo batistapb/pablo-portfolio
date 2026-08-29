@@ -3,11 +3,11 @@
 import Image from "next/image";
 import { motion } from "framer-motion";
 import { MapPin, Terminal } from "lucide-react";
+import { useI18n } from "@/components/language-provider";
 import { SITE_CONFIG } from "@/lib/site-config";
 
-const STACK = [".NET / C#", "Java", "Python", "Cyber Security", "OSINT", "Cripto"];
-
 export function About() {
+  const { t } = useI18n();
   return (
     <section
       id="sobre"
@@ -32,7 +32,7 @@ export function About() {
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl">
               <Image
                 src={SITE_CONFIG.photo}
-                alt={`Foto de ${SITE_CONFIG.name}`}
+                alt={t.about.photoAlt}
                 fill
                 priority
                 sizes="(max-width: 768px) 90vw, 380px"
@@ -44,7 +44,7 @@ export function About() {
               <span className="text-emerald-400/80">~/{SITE_CONFIG.name.toLowerCase()}</span>
               <span className="flex items-center gap-1">
                 <MapPin className="h-3 w-3" />
-                {SITE_CONFIG.location}
+                {t.about.location}
               </span>
             </div>
           </div>
@@ -59,21 +59,21 @@ export function About() {
         >
           <div className="mb-4 flex items-center gap-2 font-mono text-xs uppercase tracking-[0.3em] text-emerald-400">
             <Terminal className="h-3.5 w-3.5" />
-            sobre mim
+            {t.about.kicker}
           </div>
 
           <h2 className="text-3xl font-bold tracking-tight text-slate-50 sm:text-4xl">
-            {SITE_CONFIG.role}
+            {t.about.role}
           </h2>
 
           <div className="mt-6 space-y-4 text-base leading-relaxed text-slate-400">
-            {SITE_CONFIG.about.map((paragraph) => (
+            {t.about.paragraphs.map((paragraph) => (
               <p key={paragraph.slice(0, 24)}>{paragraph}</p>
             ))}
           </div>
 
           <div className="mt-8 flex flex-wrap gap-2">
-            {STACK.map((item) => (
+            {t.about.stack.map((item) => (
               <span
                 key={item}
                 className="rounded-md border border-slate-700/60 bg-slate-800/30 px-3 py-1 font-mono text-xs text-slate-300"

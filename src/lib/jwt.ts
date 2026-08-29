@@ -1,6 +1,8 @@
 // Client-side JWT parsing + lightweight security analysis.
 // Runs entirely in the browser via Web Crypto — the token never leaves the device.
 
+import { getMessages, type Locale } from "@/lib/i18n";
+
 export interface JwtParts {
   header: Record<string, unknown>;
   payload: Record<string, unknown>;
@@ -53,10 +55,11 @@ function base64UrlDecodeToString(base64Url: string): string {
   return new TextDecoder().decode(base64UrlToUint8Array(base64Url));
 }
 
-export function parseJwt(token: string): JwtParts {
+export function parseJwt(token: string, locale: Locale = "pt"): JwtParts {
+  const m = getMessages(locale).jwt;
   const parts = token.trim().split(".");
   if (parts.length < 2 || parts.length > 3) {
-    throw new Error("Formato inválido: um JWT precisa ter 2 ou 3 segmentos separados por ponto.");
+    throw new Error(m.formatInvalid);
   }
   const [headerPart, payloadPart, signaturePart = ""] = parts;
 
@@ -65,12 +68,12 @@ export function parseJwt(token: string): JwtParts {
   try {
     header = JSON.parse(base64UrlDecodeToString(headerPart));
   } catch {
-    throw new Error("Não foi possível decodificar o header (base64url/JSON inválido).");
+    throw new Error(m.headerDecodeFail);
   }
   try {
     payload = JSON.parse(base64UrlDecodeToString(payloadPart));
   } catch {
-    throw new Error("Não foi possível decodificar o payload (base64url/JSON inválido).");
+    throw new Error(m.payloadDecodeFail);
   }
 
   return {
@@ -123,7 +126,11 @@ export async function bruteForceHmacSecret(
   return null;
 }
 
-export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
+export function analyzeJwt(jwt: JwtParts, locale: Locale = "pt"): JwtFinding[] {
+  const m = getMessages(locale).jwt;
+  const dateLocale = locale === "en" ? "en-US" : "pt-BR";
+  const fmtDate = (seconds: number) => new Date(seconds * 1000).toLocaleString(dateLocale);
+
   const findings: JwtFinding[] = [];
   const alg = String(jwt.header.alg || "").toUpperCase();
   const now = Math.floor(Date.now() / 1000);
@@ -132,31 +139,29 @@ export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
     findings.push({
       id: "no-alg",
       severity: "high",
-      title: "Header sem campo 'alg'",
-      detail: "Tokens sem algoritmo declarado são não-conformes e frequentemente mal tratados por bibliotecas.",
+      title: m.noAlgTitle,
+      detail: m.noAlgDetail,
     });
   } else if (alg === "NONE") {
     findings.push({
       id: "alg-none",
       severity: "critical",
-      title: "Algoritmo 'none' — assinatura desabilitada",
-      detail:
-        "Um atacante pode forjar qualquer payload sem precisar de chave alguma. Bibliotecas JWT vulneráveis a esse ataque aceitam o token como válido.",
+      title: m.algNoneTitle,
+      detail: m.algNoneDetail,
     });
   } else if (alg.startsWith("HS")) {
     findings.push({
       id: "hs-alg",
       severity: "info",
-      title: `Assinatura simétrica (${alg})`,
-      detail:
-        "Cuidado com o algoritmo de confusão RS/HS: se o backend aceitar HS256 usando a chave pública RSA como segredo, o token pode ser forjado.",
+      title: m.symmetricTitle(alg),
+      detail: m.symmetricDetail,
     });
   } else if (alg.startsWith("RS") || alg.startsWith("ES") || alg.startsWith("PS")) {
     findings.push({
       id: "asym-alg",
       severity: "info",
-      title: `Assinatura assimétrica (${alg})`,
-      detail: "Boa prática: a chave privada nunca precisa estar no cliente para validar este token.",
+      title: m.asymmetricTitle(alg),
+      detail: m.asymmetricDetail,
     });
   }
 
@@ -164,8 +169,8 @@ export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
     findings.push({
       id: "no-exp",
       severity: "medium",
-      title: "Sem claim 'exp' (expiração)",
-      detail: "Tokens sem expiração ficam válidos indefinidamente se vazados ou roubados.",
+      title: m.noExpTitle,
+      detail: m.noExpDetail,
     });
   } else {
     const expired = jwt.payload.exp < now;
@@ -173,12 +178,10 @@ export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
     findings.push({
       id: "exp",
       severity: expired ? "high" : "info",
-      title: expired ? "Token expirado" : "Token dentro da validade",
+      title: expired ? m.expiredTitle : m.validTitle,
       detail: expired
-        ? `Expirou em ${new Date(jwt.payload.exp * 1000).toLocaleString("pt-BR")}.`
-        : `Expira em ${new Date(jwt.payload.exp * 1000).toLocaleString("pt-BR")} (${Math.round(
-            secondsLeft / 60
-          )} min restantes).`,
+        ? m.expiredDetail(fmtDate(jwt.payload.exp))
+        : m.validDetail(fmtDate(jwt.payload.exp), Math.round(secondsLeft / 60)),
     });
 
     if (typeof jwt.payload.iat === "number") {
@@ -187,8 +190,8 @@ export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
         findings.push({
           id: "long-lifetime",
           severity: "low",
-          title: "Tempo de vida longo",
-          detail: `O token vive por ~${Math.round(lifetimeHours)}h. Considere tokens de curta duração + refresh token.`,
+          title: m.longLifetimeTitle,
+          detail: m.longLifetimeDetail(Math.round(lifetimeHours)),
         });
       }
     }
@@ -198,8 +201,8 @@ export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
     findings.push({
       id: "nbf-future",
       severity: "info",
-      title: "Token ainda não é válido (nbf no futuro)",
-      detail: `'not before' em ${new Date(jwt.payload.nbf * 1000).toLocaleString("pt-BR")}.`,
+      title: m.nbfFutureTitle,
+      detail: m.nbfFutureDetail(fmtDate(jwt.payload.nbf)),
     });
   }
 
@@ -210,8 +213,8 @@ export function analyzeJwt(jwt: JwtParts): JwtFinding[] {
     findings.push({
       id: "sensitive-claims",
       severity: "high",
-      title: "Possíveis dados sensíveis no payload",
-      detail: `Claims suspeitas encontradas: ${leaked.join(", ")}. O payload de um JWT é apenas codificado (base64), não é criptografado.`,
+      title: m.sensitiveTitle,
+      detail: m.sensitiveDetail(leaked.join(", ")),
     });
   }
 
