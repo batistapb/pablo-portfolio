@@ -119,3 +119,18 @@ body {
   animation: var(--animate-blink);
   color: rgb(52 211 153);
 }
+
+/* Smooth cross-fade of page content when the language is switched.
+   The provider briefly sets --lang-fade to a lower value, then back to 1. */
+:root {
+  --lang-fade: 1;
+}
+.lang-fade-root {
+  opacity: var(--lang-fade);
+  transition: opacity 0.35s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-fade-root {
+    transition: none;
+  }
+}

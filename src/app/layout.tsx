@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { LanguageProvider } from "@/components/language-provider";
+import { LanguageSwitcher } from "@/components/language-switcher";
 
 // System font stacks — no external font requests (faster, more private,
 // and doesn't depend on reaching Google Fonts at build or runtime).
@@ -24,7 +26,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className="h-full antialiased dark"
     >
       <body className="min-h-full flex flex-col bg-[#05070a] text-slate-100 selection:bg-emerald-400/30 selection:text-emerald-100">
-        {children}
+        <LanguageProvider>
+          <LanguageSwitcher />
+          <div className="lang-fade-root flex min-h-full flex-1 flex-col">{children}</div>
+        </LanguageProvider>
       </body>
     </html>
   );
