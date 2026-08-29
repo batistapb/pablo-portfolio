@@ -36,8 +36,10 @@ export function PortfolioApp() {
         {view === "hero" ? (
           <motion.div
             key="hero"
-            exit={{ opacity: 0, y: -40, filter: "blur(6px)" }}
-            transition={{ duration: 0.5 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0, y: -30 }}
+            transition={{ duration: 0.4 }}
           >
             <Hero onEnterTools={enterTools} />
             <About />
