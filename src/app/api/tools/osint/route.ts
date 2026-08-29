@@ -1,0 +1,86 @@
+import { promises as dnsPromises } from "dns";
+import net from "net";
+import { isLikelyValidHostname, sanitizeHost } from "@/lib/net-guard";
+
+export const maxDuration = 20;
+
+const WHOIS_TIMEOUT_MS = 6000;
+
+function queryWhois(server: string, domain: string): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const socket = new net.Socket();
+    let data = "";
+    let settled = false;
+
+    const done = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      fn();
+    };
+
+    socket.setTimeout(WHOIS_TIMEOUT_MS);
+    socket.connect(43, server, () => {
+      socket.write(domain + "\r\n");
+    });
+    socket.on("data", (chunk) => (data += chunk.toString("utf8")));
+    socket.on("end", () => done(() => resolve(data)));
+    socket.on("timeout", () => done(() => (socket.destroy(), reject(new Error("timeout")))));
+    socket.on("error", (err) => done(() => reject(err)));
+  });
+}
+
+async function whoisLookup(domain: string): Promise<string> {
+  const iana = await queryWhois("whois.iana.org", domain).catch(() => "");
+  const referMatch = iana.match(/refer:\s*(\S+)/i);
+  if (referMatch) {
+    const referred = await queryWhois(referMatch[1], domain).catch(() => "");
+    if (referred.trim()) return referred;
+  }
+  return iana || "Nenhuma resposta WHOIS disponível para este domínio.";
+}
+
+async function safeDns<T>(fn: () => Promise<T>): Promise<T | []> {
+  try {
+    return await fn();
+  } catch {
+    return [];
+  }
+}
+
+export async function POST(request: Request) {
+  let body: { domain?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "JSON inválido." }, { status: 400 });
+  }
+
+  const domain = sanitizeHost(body.domain ?? "");
+  if (!domain || !domain.includes(".") || !isLikelyValidHostname(domain)) {
+    return Response.json({ error: "Informe um domínio válido (ex: example.com)." }, { status: 400 });
+  }
+
+  const [a, aaaa, mx, txt, ns, cname, whois] = await Promise.all([
+    safeDns(() => dnsPromises.resolve4(domain)),
+    safeDns(() => dnsPromises.resolve6(domain)),
+    safeDns(() => dnsPromises.resolveMx(domain)),
+    safeDns(() => dnsPromises.resolveTxt(domain)),
+    safeDns(() => dnsPromises.resolveNs(domain)),
+    safeDns(() => dnsPromises.resolveCname(domain)),
+    whoisLookup(domain).catch((e) => `Falha na consulta WHOIS: ${(e as Error).message}`),
+  ]);
+
+  return Response.json({
+    domain,
+    dns: {
+      A: a,
+      AAAA: aaaa,
+      MX: mx,
+      TXT: txt,
+      NS: ns,
+      CNAME: cname,
+    },
+    whois,
+    queriedAt: new Date().toISOString(),
+  });
+}
