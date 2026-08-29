@@ -1,0 +1,99 @@
+import { promises as dns } from "dns";
+import net from "net";
+import { isLikelyValidHostname, isPrivateOrReservedIp, sanitizeHost } from "@/lib/net-guard";
+
+export const maxDuration = 15;
+
+const COMMON_PORTS: { port: number; service: string }[] = [
+  { port: 21, service: "FTP" },
+  { port: 22, service: "SSH" },
+  { port: 23, service: "Telnet" },
+  { port: 25, service: "SMTP" },
+  { port: 53, service: "DNS" },
+  { port: 80, service: "HTTP" },
+  { port: 110, service: "POP3" },
+  { port: 143, service: "IMAP" },
+  { port: 443, service: "HTTPS" },
+  { port: 445, service: "SMB" },
+  { port: 587, service: "SMTP (submission)" },
+  { port: 993, service: "IMAPS" },
+  { port: 995, service: "POP3S" },
+  { port: 3306, service: "MySQL" },
+  { port: 3389, service: "RDP" },
+  { port: 5432, service: "PostgreSQL" },
+  { port: 6379, service: "Redis" },
+  { port: 8080, service: "HTTP-alt" },
+  { port: 8443, service: "HTTPS-alt" },
+  { port: 27017, service: "MongoDB" },
+];
+
+const CONNECT_TIMEOUT_MS = 1500;
+
+type PortStatus = "open" | "closed" | "filtered";
+
+function scanPort(host: string, port: number): Promise<{ port: number; status: PortStatus; latencyMs: number }> {
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const socket = new net.Socket();
+    let settled = false;
+
+    const finish = (status: PortStatus) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve({ port, status, latencyMs: Date.now() - start });
+    };
+
+    socket.setTimeout(CONNECT_TIMEOUT_MS);
+    socket.once("connect", () => finish("open"));
+    socket.once("timeout", () => finish("filtered"));
+    socket.once("error", (err: NodeJS.ErrnoException) => {
+      finish(err.code === "ECONNREFUSED" ? "closed" : "filtered");
+    });
+
+    socket.connect(port, host);
+  });
+}
+
+export async function POST(request: Request) {
+  let body: { host?: string };
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "JSON inválido." }, { status: 400 });
+  }
+
+  const host = sanitizeHost(body.host ?? "");
+  if (!host || !isLikelyValidHostname(host)) {
+    return Response.json({ error: "Informe um host ou IP válido (ex: scanme.nmap.org)." }, { status: 400 });
+  }
+
+  let address: string;
+  try {
+    const resolved = await dns.lookup(host);
+    address = resolved.address;
+  } catch {
+    return Response.json({ error: `Não foi possível resolver "${host}".` }, { status: 400 });
+  }
+
+  if (isPrivateOrReservedIp(address)) {
+    return Response.json(
+      { error: "Hosts privados, locais ou reservados não são permitidos nesta demo pública." },
+      { status: 400 }
+    );
+  }
+
+  const results = await Promise.all(COMMON_PORTS.map(({ port }) => scanPort(address, port)));
+  const withService = results.map((r) => ({
+    ...r,
+    service: COMMON_PORTS.find((p) => p.port === r.port)?.service ?? "unknown",
+  }));
+
+  return Response.json({
+    host,
+    address,
+    scannedAt: new Date().toISOString(),
+    results: withService,
+    openCount: withService.filter((r) => r.status === "open").length,
+  });
+}
