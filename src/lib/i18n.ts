@@ -56,7 +56,7 @@ const pt = {
     location: "Florianópolis - Brasil",
     photoAlt: "Foto de Pablo",
     paragraphs: [
-      "Sou o Pablo, desenvolvedor brasileiro que gosta tanto de desenvolver sistemas e entender a lógica por trás de seu funcionamento. Minha base é back-end com C#/.NET, Java e Python, mas o que me move mesmo é entender a lógica por trás das funções que existem nos códigos.",
+      "Sou o Pablo, desenvolvedor brasileiro que gosta de desenvolver sistemas e entender a lógica por trás de seu funcionamento. Minha base é back-end com C#/.NET, Java e Python, mas o que me move mesmo é entender a lógica por trás das funções que existem nos códigos.",
       "Comecei programando por curiosidade quando mais novo, automatizando tarefas chatas e criando pequenos projetos e fui puxando cada fio até virar rotina: APIs, bancos de dados, integrações e a parte menos glamourosa de manter tudo isso de pé em produção.",
       "Há algum tempo me interessei pela área de cyber security: estudo redes, criptografia, análise de vulnerabilidades e OSINT, sempre praticando em ambientes controlados e no meu próprio código. Este portfólio nasceu daí em vez de listar buzzwords, cada ferramenta aqui roda de verdade e mostra o conceito por trás dela.",
       "Meu objetivo é atuar na área de desenvolvimento e segurança ofensiva/defensiva, escrevendo código que já nasce pensando em como ele poderia ser explorado e utilizando boas práticas.",
