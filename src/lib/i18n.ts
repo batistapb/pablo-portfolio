@@ -308,7 +308,7 @@ const en: Dict = {
       "2FA simulation.",
       "file encryption.",
     ],
-    bio: "Developer focused on C#/.NET, Java and Python, studying cyber security — this site is my lab bench: every tool below actually runs, right in the browser or in a serverless function.",
+    bio: "Developer focused on C#/.NET, Java and Python, studying cyber security, this site is my lab bench: every tool below actually runs, right in the browser or in a serverless function.",
     cta: "Open the Toolkit",
     scrollHint: "scroll to learn more",
     scrollAria: "Scroll to the about me section",
