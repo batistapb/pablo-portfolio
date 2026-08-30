@@ -1,6 +1,6 @@
 import { promises as dnsPromises } from "dns";
 import net from "net";
-import { isLikelyValidHostname, sanitizeHost } from "@/lib/net-guard";
+import { isLikelyValidHostname, isPrivateOrReservedIp, sanitizeHost } from "@/lib/net-guard";
 import { getMessages } from "@/lib/i18n";
 
 export const maxDuration = 20;
@@ -30,12 +30,32 @@ function queryWhois(server: string, domain: string): Promise<string> {
   });
 }
 
+// The `refer:` server comes from IANA's (plaintext, port 43) response, so it is
+// not trustworthy: validate it and confirm it resolves to a public address
+// before opening a second connection to it.
+async function resolveSafeWhoisServer(server: string): Promise<string | null> {
+  const host = sanitizeHost(server);
+  if (!host || !isLikelyValidHostname(host) || isPrivateOrReservedIp(host)) return null;
+  try {
+    const resolved = await dnsPromises.lookup(host, { all: true, verbatim: true });
+    if (resolved.length === 0 || resolved.some((r) => isPrivateOrReservedIp(r.address))) {
+      return null;
+    }
+    return host;
+  } catch {
+    return null;
+  }
+}
+
 async function whoisLookup(domain: string, noWhoisMsg: string): Promise<string> {
   const iana = await queryWhois("whois.iana.org", domain).catch(() => "");
   const referMatch = iana.match(/refer:\s*(\S+)/i);
   if (referMatch) {
-    const referred = await queryWhois(referMatch[1], domain).catch(() => "");
-    if (referred.trim()) return referred;
+    const server = await resolveSafeWhoisServer(referMatch[1]);
+    if (server) {
+      const referred = await queryWhois(server, domain).catch(() => "");
+      if (referred.trim()) return referred;
+    }
   }
   return iana || noWhoisMsg;
 }
@@ -59,7 +79,12 @@ export async function POST(request: Request) {
   const m = getMessages(body.locale);
 
   const domain = sanitizeHost(body.domain ?? "");
-  if (!domain || !domain.includes(".") || !isLikelyValidHostname(domain)) {
+  if (
+    !domain ||
+    !domain.includes(".") ||
+    !isLikelyValidHostname(domain) ||
+    isPrivateOrReservedIp(domain) // reject literal private/reserved IPs as the target
+  ) {
     return Response.json({ error: m.api.osint.invalidDomain }, { status: 400 });
   }
 
