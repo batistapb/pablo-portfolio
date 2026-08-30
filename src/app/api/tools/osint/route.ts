@@ -2,6 +2,7 @@ import { promises as dnsPromises } from "dns";
 import net from "net";
 import { isLikelyValidHostname, isPrivateOrReservedIp, sanitizeHost } from "@/lib/net-guard";
 import { getMessages } from "@/lib/i18n";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const maxDuration = 20;
 
@@ -77,6 +78,14 @@ export async function POST(request: Request) {
   }
 
   const m = getMessages(body.locale);
+
+  const rl = rateLimit(`osint:${clientIp(request)}`, 12, 60);
+  if (!rl.ok) {
+    return Response.json(
+      { error: m.api.rateLimited(rl.retryAfter) },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
 
   const domain = sanitizeHost(body.domain ?? "");
   if (

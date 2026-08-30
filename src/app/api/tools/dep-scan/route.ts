@@ -1,8 +1,10 @@
 import { getMessages } from "@/lib/i18n";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const maxDuration = 30;
 
-const MAX_PACKAGES = 60;
+const MAX_PACKAGES = 40;
+const MAX_VULN_DETAILS = 50;
 const OSV_BATCH_URL = "https://api.osv.dev/v1/querybatch";
 const OSV_VULN_URL = "https://api.osv.dev/v1/vulns/";
 
@@ -49,6 +51,14 @@ export async function POST(request: Request) {
 
   const m = getMessages(body.locale);
 
+  const rl = rateLimit(`dep-scan:${clientIp(request)}`, 6, 60);
+  if (!rl.ok) {
+    return Response.json(
+      { error: m.api.rateLimited(rl.retryAfter) },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
+
   let pkgJson: Record<string, unknown>;
   try {
     pkgJson = JSON.parse(body.packageJson ?? "");
@@ -83,7 +93,7 @@ export async function POST(request: Request) {
   const vulnDetails = new Map<string, OsvVuln>();
   await Promise.all(
     Array.from(vulnIds)
-      .slice(0, 80)
+      .slice(0, MAX_VULN_DETAILS)
       .map(async (id) => {
         try {
           const res = await fetch(OSV_VULN_URL + id);

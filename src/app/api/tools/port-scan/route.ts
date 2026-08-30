@@ -2,6 +2,7 @@ import { promises as dns } from "dns";
 import net from "net";
 import { isLikelyValidHostname, isPrivateOrReservedIp, sanitizeHost } from "@/lib/net-guard";
 import { getMessages } from "@/lib/i18n";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
 
 export const maxDuration = 15;
 
@@ -65,6 +66,14 @@ export async function POST(request: Request) {
   }
 
   const m = getMessages(body.locale);
+
+  const rl = rateLimit(`port-scan:${clientIp(request)}`, 8, 60);
+  if (!rl.ok) {
+    return Response.json(
+      { error: m.api.rateLimited(rl.retryAfter) },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfter) } }
+    );
+  }
 
   const host = sanitizeHost(body.host ?? "");
   if (!host || !isLikelyValidHostname(host)) {

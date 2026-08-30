@@ -268,6 +268,8 @@ const pt = {
 
   // Consumed by the API routes
   api: {
+    rateLimited: (seconds: number) =>
+      `Muitas requisições. Tente novamente em ${seconds}s.`,
     portScan: {
       invalidHost: "Informe um host ou IP válido (ex: scanme.nmap.org).",
       resolveFail: (host: string) => `Não foi possível resolver "${host}".`,
@@ -544,6 +546,7 @@ const en: Dict = {
   },
 
   api: {
+    rateLimited: (seconds: number) => `Too many requests. Try again in ${seconds}s.`,
     portScan: {
       invalidHost: "Enter a valid host or IP (e.g. scanme.nmap.org).",
       resolveFail: (host: string) => `Could not resolve "${host}".`,
