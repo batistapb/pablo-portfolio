@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Security-audit tooling: Python venv + generated assets, not app code.
+    "docs/**",
+    "**/.venv/**",
   ]),
 ]);
 
