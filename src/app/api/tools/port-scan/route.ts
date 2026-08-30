@@ -73,14 +73,16 @@ export async function POST(request: Request) {
 
   let address: string;
   try {
-    const resolved = await dns.lookup(host);
-    address = resolved.address;
+    // Resolve every A/AAAA record — an attacker who controls the domain could
+    // return [publicIP, ::ffff:10.0.0.1]; reject if ANY address is internal.
+    const resolved = await dns.lookup(host, { all: true, verbatim: true });
+    if (resolved.length === 0) throw new Error("no address");
+    if (resolved.some((r) => isPrivateOrReservedIp(r.address))) {
+      return Response.json({ error: m.api.portScan.privateBlocked }, { status: 400 });
+    }
+    address = resolved[0].address;
   } catch {
     return Response.json({ error: m.api.portScan.resolveFail(host) }, { status: 400 });
-  }
-
-  if (isPrivateOrReservedIp(address)) {
-    return Response.json({ error: m.api.portScan.privateBlocked }, { status: 400 });
   }
 
   const results = await Promise.all(COMMON_PORTS.map(({ port }) => scanPort(address, port)));
