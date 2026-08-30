@@ -2,6 +2,7 @@
 // Runs entirely in the browser via Web Crypto — the token never leaves the device.
 
 import { getMessages, type Locale } from "@/lib/i18n";
+import { DEFAULT_JWT_WORDLIST } from "@/lib/jwt-wordlist";
 
 export interface JwtParts {
   header: Record<string, unknown>;
@@ -17,8 +18,9 @@ export interface JwtFinding {
   detail: string;
 }
 
-// A small, well-known list of weak/default HMAC secrets used only to
-// demonstrate why signing JWTs with weak keys is dangerous.
+// A small, well-known list of weak/default HMAC secrets. The full default
+// brute-force wordlist (these + the top rockyou passwords) lives in
+// jwt-wordlist.ts; this shorter list is kept for reference.
 export const COMMON_JWT_SECRETS = [
   "secret",
   "your-256-bit-secret",
@@ -109,20 +111,40 @@ function uint8ArrayEquals(a: Uint8Array, b: Uint8Array) {
   return diff === 0;
 }
 
-/** Tries a small wordlist of common secrets against an HS*-signed JWT. */
+export interface BruteForceOptions {
+  /** Called every ~250 candidates with how many have been tried so far. */
+  onProgress?: (tried: number, total: number) => void;
+  /** Set `.aborted = true` to stop early (returns null). */
+  signal?: { aborted: boolean };
+}
+
+/**
+ * Tries a wordlist of secrets against an HS*-signed JWT, entirely in the
+ * browser via Web Crypto. Yields to the event loop periodically so a large
+ * list (e.g. rockyou top 100k) doesn't freeze the tab.
+ */
 export async function bruteForceHmacSecret(
   jwt: JwtParts,
-  wordlist: string[] = COMMON_JWT_SECRETS
+  wordlist: string[] = DEFAULT_JWT_WORDLIST,
+  options: BruteForceOptions = {}
 ): Promise<string | null> {
   const alg = String(jwt.header.alg || "");
   const hash = HMAC_ALG_MAP[alg];
   if (!hash) return null;
 
+  const { onProgress, signal } = options;
   const expected = base64UrlToUint8Array(jwt.signature);
-  for (const candidate of wordlist) {
-    const sig = await hmacSign(candidate, jwt.signingInput, hash);
-    if (uint8ArrayEquals(sig, expected)) return candidate;
+
+  for (let i = 0; i < wordlist.length; i++) {
+    if (signal?.aborted) return null;
+    const sig = await hmacSign(wordlist[i], jwt.signingInput, hash);
+    if (uint8ArrayEquals(sig, expected)) return wordlist[i];
+    if ((i & 0xff) === 0xff) {
+      onProgress?.(i + 1, wordlist.length);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   }
+  onProgress?.(wordlist.length, wordlist.length);
   return null;
 }
 
