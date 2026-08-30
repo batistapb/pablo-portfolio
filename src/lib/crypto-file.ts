@@ -7,6 +7,20 @@ const SALT_LEN = 16;
 const IV_LEN = 12;
 const PBKDF2_ITERATIONS = 250_000;
 const MAGIC = new TextEncoder().encode("PBEC1"); // "Pablo Encryptor v1"
+const MAX_NAME_CHARS = 200; // cap the embedded original filename
+const MAX_NAME_BYTES = 1024; // hard structural limit when parsing a .enc
+
+// Reduce an arbitrary (possibly hostile, from a crafted .enc) filename to a safe
+// basename: drop path segments, control characters and anything over the cap.
+function sanitizeFileName(name: string): string {
+  const base = name.split(/[/\\]/).pop() ?? "";
+  let clean = "";
+  for (const ch of base) {
+    const code = ch.codePointAt(0) ?? 0;
+    if (code >= 0x20 && code !== 0x7f) clean += ch;
+  }
+  return clean.trim().slice(0, MAX_NAME_CHARS);
+}
 
 // Newer TS DOM lib types Uint8Array as generic over ArrayBufferLike, which no
 // longer structurally satisfies BufferSource (which wants a concrete
@@ -62,7 +76,7 @@ export async function encryptFile(file: File, password: string): Promise<Encrypt
   const key = await deriveKey(password, salt);
   const plaintext = new Uint8Array(await file.arrayBuffer());
 
-  const nameBytes = new TextEncoder().encode(file.name);
+  const nameBytes = new TextEncoder().encode(sanitizeFileName(file.name)).slice(0, MAX_NAME_BYTES);
   const nameLen = new Uint8Array(2);
   new DataView(nameLen.buffer).setUint16(0, nameBytes.length, false);
 
@@ -77,7 +91,7 @@ export async function encryptFile(file: File, password: string): Promise<Encrypt
   const payload = concatBytes(MAGIC, salt, iv, ciphertext);
   return {
     blob: new Blob([payload as unknown as BlobPart], { type: "application/octet-stream" }),
-    fileName: `${file.name}.enc`,
+    fileName: `${sanitizeFileName(file.name) || "file"}.enc`,
   };
 }
 
@@ -116,13 +130,17 @@ export async function decryptFile(
     throw new Error(m.decryptFail);
   }
 
+  if (decrypted.length < 2) throw new Error(m.invalidFile);
   const nameLen = new DataView(decrypted.buffer, decrypted.byteOffset, 2).getUint16(0, false);
+  if (nameLen > MAX_NAME_BYTES || 2 + nameLen > decrypted.length) {
+    throw new Error(m.invalidFile);
+  }
   const nameBytes = decrypted.slice(2, 2 + nameLen);
-  const originalName = new TextDecoder().decode(nameBytes);
+  const originalName = sanitizeFileName(new TextDecoder().decode(nameBytes));
   const content = decrypted.slice(2 + nameLen);
 
   return {
     blob: new Blob([content as unknown as BlobPart]),
-    fileName: originalName || file.name.replace(/\.enc$/, ""),
+    fileName: originalName || file.name.replace(/\.enc$/, "") || "decrypted",
   };
 }
