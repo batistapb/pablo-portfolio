@@ -67,6 +67,8 @@ const pt = {
   workspace: {
     home: "Início",
     toolsMenuAria: "Abrir menu de ferramentas",
+    toolsMenu: "Ferramentas",
+    viewRepo: "Visite o repositório",
     noticeHeading: "# aviso",
     notice:
       "Estas ferramentas são para fins educacionais. Use apenas em alvos que você possui ou tem autorização explícita para testar.",
@@ -338,6 +340,8 @@ const en: Dict = {
   workspace: {
     home: "Home",
     toolsMenuAria: "Open tools menu",
+    toolsMenu: "Tools",
+    viewRepo: "Visit the repository",
     noticeHeading: "# notice",
     notice:
       "These tools are for educational purposes. Use them only against targets you own or have explicit authorization to test.",

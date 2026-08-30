@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { ArrowLeft, Menu, X } from "lucide-react";
-import { TOOLS, type ToolId } from "@/lib/tools-data";
+import { TOOLS, toolRepoUrl, type ToolId } from "@/lib/tools-data";
+import { GithubIcon } from "@/components/brand-icons";
 import { useI18n } from "@/components/language-provider";
 import { ToolIcon } from "@/components/tools/tool-icon";
 import { PortScanner } from "@/components/tools/port-scanner";
@@ -33,39 +34,39 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
 
   return (
     <motion.section
-      key="tools"
-      initial={{ opacity: 0, y: 40, filter: "blur(6px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-      exit={{ opacity: 0, y: 40, filter: "blur(6px)" }}
-      transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       className="relative flex min-h-screen w-full flex-col bg-[#05070a]"
     >
       <div className="pointer-events-none fixed inset-0 bg-grid-fine opacity-40" />
       <div className="pointer-events-none fixed -top-40 left-1/2 h-96 w-[60rem] -translate-x-1/2 rounded-full bg-emerald-500/10 blur-[120px]" />
 
-      {/* Top bar */}
-      <header className="relative z-20 flex items-center justify-between border-b border-slate-800/80 bg-black/30 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onExit}
-            className="flex items-center gap-2 rounded-md border border-slate-700/60 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">{t.workspace.home}</span>
-          </button>
-          <div className="hidden items-center gap-2 font-mono text-xs text-slate-500 sm:flex">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            toolkit@pablo:~$
-          </div>
-        </div>
+      {/* Top bar — everything is kept on the LEFT so it never sits under the
+          fixed language switcher (top-right) on small screens. */}
+      <header className="relative z-20 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-slate-800/80 bg-black/30 px-4 py-3 pr-28 backdrop-blur-md sm:px-6 sm:pr-6">
+        <button
+          onClick={onExit}
+          className="flex items-center gap-2 rounded-md border border-slate-700/60 px-3 py-1.5 text-sm text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">{t.workspace.home}</span>
+        </button>
 
         <button
           onClick={() => setMobileNavOpen((v) => !v)}
-          className="flex h-9 w-9 items-center justify-center rounded-md border border-slate-700/60 text-slate-300 lg:hidden"
+          className="flex h-9 items-center gap-2 rounded-md border border-slate-700/60 px-3 text-sm text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300 lg:hidden"
           aria-label={t.workspace.toolsMenuAria}
+          aria-expanded={mobileNavOpen}
         >
           {mobileNavOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+          {t.workspace.toolsMenu}
         </button>
+
+        <div className="hidden items-center gap-2 font-mono text-xs text-slate-500 sm:flex">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          toolkit@pablo:~$
+        </div>
       </header>
 
       <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:gap-8 lg:py-10">
@@ -123,17 +124,15 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
           </div>
         </nav>
 
-        {/* Active tool panel */}
+        {/* Active tool panel — remounts + fades in on tool change via the key */}
         <div className="min-w-0 flex-1">
-          <AnimatePresence mode="wait">
             <motion.div
               key={active}
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -14 }}
               transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <h2 className="flex items-center gap-2 text-xl font-semibold text-slate-50 sm:text-2xl">
                     <ToolIcon id={activeTool.id} className="h-5 w-5" style={{ color: activeTool.hex }} />
@@ -141,17 +140,27 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
                   </h2>
                   <p className="mt-1 text-sm text-slate-400">{activeCopy.description}</p>
                 </div>
-                <div
-                  className="hidden rounded-md border px-3 py-1.5 font-mono text-xs sm:block"
-                  style={{ borderColor: `${activeTool.hex}40`, color: activeTool.hex }}
-                >
-                  $ {activeTool.command} ...
+                <div className="flex flex-col items-start gap-2 sm:items-end">
+                  <a
+                    href={toolRepoUrl(activeTool)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-2 rounded-md border border-slate-700/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"
+                  >
+                    <GithubIcon className="h-3.5 w-3.5" />
+                    {t.workspace.viewRepo}
+                  </a>
+                  <div
+                    className="hidden rounded-md border px-3 py-1.5 font-mono text-xs sm:block"
+                    style={{ borderColor: `${activeTool.hex}40`, color: activeTool.hex }}
+                  >
+                    $ {activeTool.command} ...
+                  </div>
                 </div>
               </div>
 
               <ActivePanel />
             </motion.div>
-          </AnimatePresence>
         </div>
       </div>
     </motion.section>
