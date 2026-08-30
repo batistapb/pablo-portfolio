@@ -145,8 +145,15 @@ const pt = {
     emptyFindings: "Analise um token para ver os achados aqui.",
     bruteForceTitle: (alg: string) => `Força bruta de segredo fraco (${alg})`,
     bruteForceHint: (n: number) =>
-      `Testa ${n} segredos comuns contra a assinatura HMAC — inteiramente no navegador, nada é enviado para nenhum servidor.`,
+      `Testa ${n.toLocaleString("pt-BR")} segredos (fracos comuns de JWT + top rockyou) contra a assinatura HMAC — tudo no navegador, nada é enviado para nenhum servidor.`,
     bruteForceButton: "Tentar quebrar segredo",
+    deepScanButton: "Scan profundo · rockyou 100k",
+    deepScanHint: "Baixa ~800 KB e testa 100.000 senhas — pode levar de alguns segundos a um minuto.",
+    loadingWordlist: "Baixando wordlist rockyou…",
+    deepScanFailed: "Não foi possível baixar a wordlist rockyou.",
+    bruteForceProgress: (tried: number, total: number) =>
+      `Testando ${tried.toLocaleString("pt-BR")} / ${total.toLocaleString("pt-BR")}…`,
+    bruteForceCancel: "Cancelar",
     bruteForceFound: (secret: string) =>
       `Segredo fraco encontrado: "${secret}" — este token pode ser forjado por qualquer pessoa.`,
     bruteForceNotFound: "Nenhum segredo da wordlist combinou — bom sinal.",
@@ -418,8 +425,15 @@ const en: Dict = {
     emptyFindings: "Analyze a token to see the findings here.",
     bruteForceTitle: (alg: string) => `Weak-secret brute force (${alg})`,
     bruteForceHint: (n: number) =>
-      `Tests ${n} common secrets against the HMAC signature — entirely in the browser, nothing is sent to any server.`,
+      `Tests ${n.toLocaleString("en-US")} secrets (common weak JWT secrets + top rockyou) against the HMAC signature — all in the browser, nothing is sent to any server.`,
     bruteForceButton: "Try to crack the secret",
+    deepScanButton: "Deep scan · rockyou 100k",
+    deepScanHint: "Downloads ~800 KB and tests 100,000 passwords — can take from a few seconds to a minute.",
+    loadingWordlist: "Downloading rockyou wordlist…",
+    deepScanFailed: "Could not download the rockyou wordlist.",
+    bruteForceProgress: (tried: number, total: number) =>
+      `Testing ${tried.toLocaleString("en-US")} / ${total.toLocaleString("en-US")}…`,
+    bruteForceCancel: "Cancel",
     bruteForceFound: (secret: string) =>
       `Weak secret found: "${secret}" — this token can be forged by anyone.`,
     bruteForceNotFound: "No secret from the wordlist matched — good sign.",
