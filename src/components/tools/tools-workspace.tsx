@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Menu, X } from "lucide-react";
-import { TOOLS, toolRepoUrl, type ToolId } from "@/lib/tools-data";
+import { TOOLS, type ToolId } from "@/lib/tools-data";
 import { GithubIcon } from "@/components/brand-icons";
 import { useI18n } from "@/components/language-provider";
 import { ToolIcon } from "@/components/tools/tool-icon";
@@ -140,9 +140,9 @@ export function ToolsWorkspace({ onExit }: { onExit: () => void }) {
                   </h2>
                   <p className="mt-1 text-sm text-slate-400">{activeCopy.description}</p>
                 </div>
-                <div className="flex flex-col items-start gap-2 sm:items-end">
+                <div className="flex flex-col items-start gap-2">
                   <a
-                    href={toolRepoUrl(activeTool)}
+                    href={activeTool.repo}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 rounded-md border border-slate-700/60 px-3 py-1.5 text-xs font-medium text-slate-300 transition-colors hover:border-emerald-400/50 hover:text-emerald-300"

@@ -10,14 +10,9 @@ export interface ToolMeta {
   id: ToolId;
   hex: string; // raw hex for inline styles / glows
   command: string; // fake CLI invocation shown in UI
-  /** Path(s) inside the repo that implement this tool — used for the "view source" link. */
-  sourcePath: string;
+  /** Standalone GitHub repo with just this tool's implementation. */
+  repo: string;
 }
-
-export const REPO_URL = "https://github.com/batistapb/pablo-portfolio";
-
-/** GitHub URL for a tool's source (a directory or file inside the repo). */
-export const toolRepoUrl = (tool: ToolMeta) => `${REPO_URL}/tree/main/${tool.sourcePath}`;
 
 // Display copy (name, tagline, description) lives in src/lib/i18n.ts, keyed by id.
 export const TOOLS: ToolMeta[] = [
@@ -25,37 +20,37 @@ export const TOOLS: ToolMeta[] = [
     id: "port-scanner",
     hex: "#34d399",
     command: "portscan --target",
-    sourcePath: "src/app/api/tools/port-scan",
+    repo: "https://github.com/batistapb/Port-Scanner",
   },
   {
     id: "jwt-analyzer",
     hex: "#38bdf8",
     command: "jwt-audit --token",
-    sourcePath: "src/lib/jwt.ts",
+    repo: "https://github.com/batistapb/JWT-Analyzer",
   },
   {
     id: "osint",
     hex: "#a78bfa",
     command: "osint-recon --domain",
-    sourcePath: "src/app/api/tools/osint",
+    repo: "https://github.com/batistapb/OSINT-tool",
   },
   {
     id: "dep-scanner",
     hex: "#fbbf24",
     command: "depscan --file package.json",
-    sourcePath: "src/app/api/tools/dep-scan",
+    repo: "https://github.com/batistapb/Dependency-Vulnerability-Scanner",
   },
   {
     id: "totp-simulator",
     hex: "#e879f9",
     command: "totp-sim --new",
-    sourcePath: "src/components/tools/totp-simulator.tsx",
+    repo: "https://github.com/batistapb/2FA-Simulator",
   },
   {
     id: "file-encryptor",
     hex: "#22d3ee",
     command: "cryptfile --encrypt",
-    sourcePath: "src/lib/crypto-file.ts",
+    repo: "https://github.com/batistapb/File-Encryptor",
   },
 ];
 
