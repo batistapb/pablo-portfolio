@@ -7,12 +7,12 @@ import { LanguageSwitcher } from "@/components/language-switcher";
 // and doesn't depend on reaching Google Fonts at build or runtime).
 
 export const metadata: Metadata = {
-  title: "Pablo // dev & cybersecurity",
+  title: "Pablo Dev",
   description:
     "Portfólio de Pablo — desenvolvimento de software e cyber security. Explore ferramentas de segurança funcionais direto no navegador: port scanner, analisador de JWT, OSINT, scanner de vulnerabilidades, simulador 2FA e criptografia de arquivos.",
   metadataBase: new URL("https://pablo-portfolio.vercel.app"),
   openGraph: {
-    title: "Pablo // dev & cybersecurity",
+    title: "Pablo Dev",
     description:
       "Ferramentas de cyber security funcionais, direto no navegador.",
     type: "website",
