@@ -34,7 +34,6 @@ export function About() {
                 src={SITE_CONFIG.photo}
                 alt={t.about.photoAlt}
                 fill
-                priority
                 sizes="(max-width: 768px) 90vw, 380px"
                 className="object-cover object-top"
               />
