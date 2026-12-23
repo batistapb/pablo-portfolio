@@ -52,14 +52,14 @@ const pt = {
 
   about: {
     kicker: "sobre mim",
-    role: "Desenvolvedor & Cyber Security",
+    role: "Desenvolvimento Back-end & Cibersegurança",
     location: "Florianópolis - Brasil",
     photoAlt: "Foto de Pablo",
     paragraphs: [
-      "Sou o Pablo, desenvolvedor brasileiro que gosta de desenvolver sistemas e entender a lógica por trás de seu funcionamento. Minha base é back-end com C#/.NET, Java e Python, mas o que me move mesmo é entender a lógica por trás das funções que existem nos códigos.",
-      "Comecei programando por curiosidade quando mais novo, automatizando tarefas chatas e criando pequenos projetos e fui puxando cada fio até virar rotina: APIs, bancos de dados, integrações e a parte menos glamourosa de manter tudo isso de pé em produção.",
-      "Há algum tempo me interessei pela área de cyber security: estudo redes, criptografia, análise de vulnerabilidades e OSINT, sempre praticando em ambientes controlados e no meu próprio código. Este portfólio nasceu daí em vez de listar buzzwords, cada ferramenta aqui roda de verdade e mostra o conceito por trás dela.",
-      "Meu objetivo é atuar na área de desenvolvimento e segurança ofensiva/defensiva, escrevendo código que já nasce pensando em como ele poderia ser explorado e utilizando boas práticas.",
+      "Sou Pablo Batista Danski, estudante de Sistemas de Informação e desenvolvedor com foco em back-end. Minha trajetória na tecnologia começou pela curiosidade de entender como os sistemas funcionam e pela vontade de criar minhas próprias soluções.",
+      "Atualmente, trabalho com suporte técnico operacional na Porter Group, onde lido diariamente com infraestrutura de redes, monitoramento, conectividade e investigação de incidentes. Essa experiência ampliou minha visão sobre o funcionamento de sistemas em ambientes reais.",
+      "No desenvolvimento, utilizo principalmente C#, .NET, Python e Java para construir APIs, automações e integrações. Tenho interesse especial em arquitetura de software, desempenho e segurança de aplicações.",
+      "Paralelamente, aprofundo meus conhecimentos em cibersegurança, com estudos voltados à análise de vulnerabilidades, segurança de redes e OSINT. Busco aplicar esses conhecimentos nos meus próprios projetos, desenvolvendo aplicações mais seguras e compreendendo suas possíveis superfícies de ataque.",
     ],
     stack: [".NET / C#", "Java", "Python", "MySQL", "Cyber Security", "OSINT"],
   },
@@ -334,14 +334,14 @@ const en: Dict = {
 
   about: {
     kicker: "about me",
-    role: "Developer & Cyber Security",
+    role: "Back-end Development & Cybersecurity",
     location: "Florianópolis - Brazil",
     photoAlt: "Photo of Pablo",
     paragraphs: [
-      "I'm Pablo, a Brazilian developer who likes to develop systems and understand the logic behind how they work. My foundation is back-end work with C#/.NET, Java and Python, but what really drives me is understanding the logic behind the functions that live in the code.",
-      "I started programming out of curiosity when I was younger, automating boring tasks and building small projects, and kept pulling every thread until it became routine: APIs, databases, integrations and the less glamorous part of keeping all of it running in production.",
-      "A while ago I got into cyber security: I study networking, cryptography, vulnerability analysis and OSINT, always practicing in controlled environments and on my own code. This portfolio grew out of that — instead of listing buzzwords, every tool here actually runs and shows the concept behind it.",
-      "My goal is to work in development and offensive/defensive security, writing code that is built from the start with how it could be exploited in mind and following good practices.",
+      "I'm Pablo Batista Danski, an Information Systems student and developer focused on back-end development. I got into technology because I wanted to understand how systems work and build solutions of my own.",
+      "I currently work in technical operations support at Porter Group, where I handle network infrastructure, monitoring, connectivity, and incident investigations every day. This experience has given me a broader understanding of how systems operate in real-world environments.",
+      "I primarily use C#, .NET, Python, and Java to build APIs, automate tasks, and integrate systems. I'm particularly interested in software architecture, performance, and application security.",
+      "Alongside my development work, I study cybersecurity, focusing on vulnerability analysis, network security, and OSINT. I apply what I learn to my own projects to build more secure applications and better understand their potential attack surfaces.",
     ],
     stack: [".NET / C#", "Java", "Python", "MySQL", "Cyber Security", "OSINT"],
   },
