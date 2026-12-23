@@ -5,7 +5,7 @@ export const SITE_CONFIG = {
   name: "Pablo",
   email: "batistadfd@gmail.com",
   // Foto usada na seção "Sobre mim" (arquivo em /public).
-  photo: "/pablo.jpg",
+  photo: "/retrato.jpg",
   socials: {
     github: "https://github.com/batistapb",
     linkedin: "https://linkedin.com/in/pablopbpb",
