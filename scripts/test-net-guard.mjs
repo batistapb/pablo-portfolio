@@ -9,6 +9,7 @@ import { execSync } from "node:child_process";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -20,7 +21,7 @@ execSync(
 );
 
 const { isPrivateOrReservedIp, sanitizeHost, isLikelyValidHostname } = await import(
-  path.join(out, "net-guard.js")
+  pathToFileURL(path.join(out, "net-guard.js")).href
 );
 
 /** [input, expected] */
